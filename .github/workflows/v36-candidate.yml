@@ -1,0 +1,43 @@
+name: Validate playable V36 candidate
+on:
+  push:
+    branches: ['test/v36-integracao-jogavel-20261229']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Extract actual Render build
+        run: unzip -o 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+      - name: Integrate existing Vale Tropical map and skin renderer
+        run: |
+          git show 43fa74a8327a046899e871154ee9e9f5637e3d68:apply-v36-vale-tropical.cjs > apply-v36-vale-tropical.cjs
+          git show 4aae7cc764353fb491054b63cbe013f2b8b88651:apply-v36-skin-render.cjs > apply-v36-skin-render.cjs
+          node apply-v36-vale-tropical.cjs --apply
+          node apply-v36-skin-render.cjs --apply
+      - name: Validate server and X1 regression
+        working-directory: v35-online
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm run test:x1
+      - name: Package candidate only after tests
+        run: |
+          rm -f 'JAVALI_TECH_V36_CANDIDATE.zip'
+          zip -q -r 'JAVALI_TECH_V36_CANDIDATE.zip' v35-online -x 'v35-online/node_modules/*' 'v35-online/.git/*' 'v35-online/*.log' 'v35-online/data/*' 'v35-online/.env*'
+          unzip -t 'JAVALI_TECH_V36_CANDIDATE.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-CANDIDATE
+          path: JAVALI_TECH_V36_CANDIDATE.zip
+          if-no-files-found: error
