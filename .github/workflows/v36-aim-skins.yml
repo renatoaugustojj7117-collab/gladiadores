@@ -1,0 +1,60 @@
+name: Validate V36 aim assist and skin fit
+on:
+  push:
+    branches: ['test/v36-aim-assist-20261229']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Extract validated integrated build
+        run: unzip -o 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+      - name: Apply aim assist and skin fit
+        run: node apply-v36-aim-skin-fit.cjs --apply
+      - name: Verify server and X1
+        working-directory: v35-online
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm run test:x1
+      - name: Package validated game
+        run: |
+          zip -q -r JAVALI_TECH_V36_AIM_SKINS.zip v35-online -x 'v35-online/node_modules/*' 'v35-online/.git/*' 'v35-online/*.log' 'v35-online/data/*' 'v35-online/.env*'
+          unzip -t JAVALI_TECH_V36_AIM_SKINS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-AIM-SKINS
+          path: JAVALI_TECH_V36_AIM_SKINS.zip
+          if-no-files-found: error
+  package-commit:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-AIM-SKINS
+      - name: Save package to test branch only
+        run: |
+          test "${GITHUB_REF_NAME}" = 'test/v36-aim-assist-20261229'
+          unzip -t JAVALI_TECH_V36_AIM_SKINS.zip
+          mv JAVALI_TECH_V36_AIM_SKINS.zip 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+          git commit -m 'V36: validated aim assist and skin fitting package'
+          git push origin HEAD:refs/heads/test/v36-aim-assist-20261229
