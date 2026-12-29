@@ -195,6 +195,63 @@ body:not(.angel-owner) #menu #profileBtn{background-image:linear-gradient(115deg
 #touch #fire{background:rgba(15,18,20,.75);border:2px solid #e0e5ea88;box-shadow:0 0 0 4px #ffffff12}#touch #fire .hudGlyph{width:37px;height:37px}
 #touch button.active,#pcRun.active,#pcCrouch.active{color:#ffcf45!important;border-color:#ffc533!important;background:#4c401bcc!important;box-shadow:0 0 0 2px #ffc53355!important}
 .cfgAction .circleBtn .hudGlyph{fill:currentColor;stroke:none;width:68%;height:68%}.cfgAction .circleBtn .hudGlyph path:not([fill="none"]){fill:currentColor;stroke:none}.cfgAction .circleBtn .hudGlyph circle:not([fill="none"]){fill:currentColor;stroke:none}.hudEditItem .hudGlyph{width:23px;height:23px}
+
+/* JT-IOS-LOBBY-20261228: compact safe-area layout, independent of dvh support */
+@media (orientation:landscape) and (max-height:560px) {
+ html,body{height:100%;height:100dvh;width:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+ body{position:relative}
+ #menu:not(.paused){--u:5px;--top:15%;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);overflow:hidden}
+ #menu:not(.paused) #lobbyTop{height:15%;min-height:0;padding:3px 1.5%;gap:5px;flex-wrap:nowrap;overflow:hidden}
+ #menu:not(.paused) #profileBtn{min-height:0;min-width:0;width:29%;height:100%;padding:2px 5px;gap:4px;flex:0 0 29%}
+ #menu:not(.paused) #profileBtn #avatarIcon{width:24px;height:24px;flex:0 0 24px}
+ #menu:not(.paused) #profileBtn>span:last-child{min-width:0;overflow:hidden}
+ #menu:not(.paused) #profileName{font-size:12px;line-height:1.05;max-width:100%}
+ #menu:not(.paused) #profileSub,#menu:not(.paused) #profileId{font-size:8px!important;line-height:1.05;margin:1px 0;max-width:100%}
+ #menu:not(.paused) .wallet{font-size:12px;padding:3px 5px;gap:3px;flex:none}
+ #menu:not(.paused) .wallet i{font-size:13px}
+ #menu:not(.paused) #lobbyBrand{font-size:13px;line-height:.9;margin-left:auto;flex:none;white-space:nowrap}
+ #menu:not(.paused) #lobbyTop>button:not(#profileBtn){width:30px;height:30px;min-width:24px;min-height:24px;max-height:100%;font-size:16px}
+ #menu:not(.paused) #lobbyEvents{left:1.5%;top:17%;width:24%;height:18%;gap:3px;grid-template-rows:repeat(2,minmax(0,1fr))}
+ #menu:not(.paused) #lobbyEvents button{padding:1px 5px;min-height:0;display:flex;align-items:center;overflow:hidden}
+ #menu:not(.paused) #lobbyEvents small,#menu:not(.paused) #lobbyEvents span{display:none}
+ #menu:not(.paused) #lobbyEvents b{font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ #menu:not(.paused) #lobbyNav{left:1.5%;top:37%;width:24%;height:52%;gap:2px;grid-template-rows:repeat(7,minmax(0,1fr))}
+ #menu:not(.paused) #lobbyNav button{height:100%;min-height:0;padding:0 5px;gap:5px;font:900 11px Arial,sans-serif;overflow:hidden}
+ #menu:not(.paused) #lobbyNav b{width:13px;height:13px;font-size:12px;flex:none}
+ #menu:not(.paused) #modeBtn{right:1.5%;top:31%;width:30%;height:15%;min-height:0;padding:2px 6px}
+ #menu:not(.paused) #modeBtn>span{min-width:0;overflow:hidden}
+ #menu:not(.paused) #modeBtn b{font-size:13px;line-height:1.02;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #menu:not(.paused) #modeBtn small{font-size:9px;line-height:1.05;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #menu:not(.paused) #lobbyRight{right:1.5%;top:48%;width:25%;height:30%;overflow:hidden}
+ #menu:not(.paused) #season{font-size:9px;line-height:1.1;letter-spacing:.5px}
+ #menu:not(.paused) #rankCard{height:calc(100% - 13px);margin:2px 0 0;padding:2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+ #menu:not(.paused) #rankIcon .rankBadge{width:24px;height:24px}
+ #menu:not(.paused) #rankName{font-size:11px;line-height:1}
+ #menu:not(.paused) #rankPoints{font-size:8px;line-height:1}
+ #menu:not(.paused) #rankProgress{width:90%;height:3px;margin:1px 0}
+ #menu:not(.paused) #start{right:1.5%;bottom:3%;width:30%;height:16%;min-height:0;font-size:clamp(17px,4vh,28px);padding:0;letter-spacing:.5px;clip-path:none;border-radius:7px}
+ #menu:not(.paused) #heroLabel{bottom:4%;width:39%;font-size:8px;line-height:1.1}
+ #menu:not(.paused) #heroLabel strong{font-size:15px;margin:0 0 2px}
+ #menu:not(.paused) #lobbyNote{bottom:2%;left:1.5%;max-width:26%;font-size:7px;line-height:1.05}
+ #menu:not(.paused) #endtext{top:17%;max-width:38%;font-size:10px}
+ #lobbyMusicDock{--u:5px;right:calc(1.5% + env(safe-area-inset-right,0px));top:calc(17% + env(safe-area-inset-top,0px));bottom:auto;width:30%;height:11%;max-width:none;padding:2px 5px;overflow:hidden}
+ #lobbyMusicDock .musicRow{gap:3px;margin:0;min-width:0}
+ #lobbyMusicDock .musicRow b{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+ #lobbyMusicDock .musicBars{display:none}
+ #lobbyMusicDock button{width:auto;min-width:26px;height:25px;min-height:0;padding:0 4px;font-size:11px;border-radius:5px}
+ #lobbyMusicDock.music-error #musicStatus,#lobbyMusicDock.music-error>a{display:none!important}
+ #lobbyMusicDock #lobbyMusicVideo:not(:empty):not([hidden]){position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;padding:0;border:0;opacity:0;pointer-events:none}
+ #lobbyModal{padding:5px}
+ #lobbyPanel{max-height:98%;padding:8px;-webkit-overflow-scrolling:touch}
+ #lobbyPanel header{margin-bottom:5px;padding-bottom:5px}
+}
+@media (orientation:landscape) and (max-height:300px){
+ #menu:not(.paused) #profileId{display:none}
+ #menu:not(.paused) #lobbyNav button{font-size:10px}
+ #menu:not(.paused) #rankIcon .rankBadge{width:18px;height:18px}
+ #menu:not(.paused) #lobbyNote{font-size:6px}
+}
+
 </style></head><body><div id="loadingScreen" role="status" aria-live="polite"><div class="loadInner"><div class="loadTitle">JAVALI <span>TECH</span></div><div class="loadSub">2026 • V20</div><div class="loadTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loadFill"></div></div><div id="loadPercent">0%</div><div id="loadStatus">Iniciando jogo...</div></div></div><script>window.addEventListener('error',function(e){if(!e.message)return;var el=document.getElementById('loadStatus');if(el&&!document.getElementById('loadingScreen').hidden)el.textContent='Falha ao iniciar. Atualize a página.';});</script><canvas id="world"></canvas><div id="hud"><div id="roundShieldStatus" hidden>PROTEÇÃO • <span id="shieldSeconds">15</span>s</div><section id="roundShop" hidden><strong>PREPARAÇÃO DO ROUND</strong><small>Créditos do round: <b id="roundCash">500</b> • Gelo: <b id="shopGelCount">0</b>/3 comprados</small><div class="buyRow"><button id="buySMG">SMG · 200</button><button id="buySG">M1887 · 300</button><button id="buyGel">+ GELO · 50</button><button id="shopClose">FECHAR</button></div><small>Você começa com pistola. Compre até 3 gelos neste round. Combate após 15s.</small></section><canvas id="map" width="150" height="150"></canvas>
 
 <div id="top"><div class="score"><span class="blue" id="ps">0</span><span id="clock">01:30</span><span class="orange" id="bs">0</span></div><div class="tiny" id="round">OBJETIVO: 5 • ROUND 1</div></div>
