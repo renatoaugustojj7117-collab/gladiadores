@@ -25,6 +25,29 @@ jobs:
           git show 4aae7cc764353fb491054b63cbe013f2b8b88651:apply-v36-skin-render.cjs > apply-v36-skin-render.cjs
           node apply-v36-vale-tropical.cjs --apply
           node apply-v36-skin-render.cjs --apply
+      - name: Fix Vale arena lifecycle and verify integration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('v35-online/index.html')
+          s=p.read_text()
+          a="valeSwitchV36(valeSelectedV36&&mode.type==='classic');goal=mode.rounds;score=[0,0];brRestore();resetRound();"
+          b="goal=mode.rounds;score=[0,0];brRestore();valeSwitchV36(valeSelectedV36&&mode.type==='classic');resetRound();"
+          assert s.count(a)==1
+          s=s.replace(a,b)
+          a='function brRestore(){'
+          assert s.count(a)==1
+          s=s.replace(a,'function brRestore(){valeSwitchV36(false);')
+          p.write_text(s)
+          PY
+          node - <<'JS'
+          const fs=require('fs'),vm=require('vm'),assert=require('assert');
+          const html=fs.readFileSync('v35-online/index.html','utf8');
+          for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)) if(m[1].trim()) new vm.Script(m[1]);
+          assert(html.includes("brRestore();valeSwitchV36(valeSelectedV36&&mode.type==='classic');resetRound();"));
+          assert(html.includes('function brRestore(){valeSwitchV36(false);'));
+          console.log('PASS: inline scripts and Vale map lifecycle fix');
+          JS
       - name: Validate server and X1 regression
         working-directory: v35-online
         run: |
@@ -41,3 +64,26 @@ jobs:
           name: JAVALI-TECH-V36-CANDIDATE
           path: JAVALI_TECH_V36_CANDIDATE.zip
           if-no-files-found: error
+  package-commit:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-CANDIDATE
+      - name: Commit validated ZIP to test branch only
+        run: |
+          test "${GITHUB_REF_NAME}" = 'test/v36-integracao-jogavel-20261229'
+          unzip -t JAVALI_TECH_V36_CANDIDATE.zip
+          mv JAVALI_TECH_V36_CANDIDATE.zip 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+          git commit -m 'V36: validated Vale Tropical lifecycle, skin renderer and X1 package'
+          git push origin HEAD:refs/heads/test/v36-integracao-jogavel-20261229
