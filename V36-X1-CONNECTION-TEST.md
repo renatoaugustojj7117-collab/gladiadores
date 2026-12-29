@@ -1,0 +1,1 @@
+V36 X1 connection HUD (test only). Displays connection quality and stale responses after 1200ms. Five boundary checks and ZIP CRC/layout checks passed in code runner. Browser/device and complete Node startup tests not run. No deployment. Based on experimental priority lane commit 5aa65d05766f39d9582a8e18cefe9c789ef9a37a.
