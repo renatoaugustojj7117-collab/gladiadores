@@ -1,0 +1,66 @@
+name: Validate V36 arsenal expansion
+on:
+  push:
+    branches: ['test/v36-arsenal-20261229']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Extract validated integrated build
+        run: unzip -o 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+      - name: Apply expanded arsenal
+        run: |
+          node apply-v36-arsenal.cjs
+      - name: Verify server and X1
+        working-directory: v35-online
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm run test:x1
+      - name: Browser smoke test (local preview)
+        run: |
+          npm install --prefix "$RUNNER_TEMP/jt-browser" playwright --no-audit --no-fund
+          "$RUNNER_TEMP/jt-browser/node_modules/.bin/playwright" install chromium
+          NODE_PATH="$RUNNER_TEMP/jt-browser/node_modules" node test-v36-arsenal-browser.cjs
+      - name: Package validated game
+        run: |
+          zip -q -r JAVALI_TECH_V36_ARSENAL.zip v35-online -x 'v35-online/node_modules/*' 'v35-online/.git/*' 'v35-online/*.log' 'v35-online/data/*' 'v35-online/.env*'
+          unzip -t JAVALI_TECH_V36_ARSENAL.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-ARSENAL
+          path: JAVALI_TECH_V36_ARSENAL.zip
+          if-no-files-found: error
+  package-commit:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-ARSENAL
+      - name: Save package to test branch only
+        run: |
+          test "${GITHUB_REF_NAME}" = 'test/v36-arsenal-20261229'
+          unzip -t JAVALI_TECH_V36_ARSENAL.zip
+          mv JAVALI_TECH_V36_ARSENAL.zip 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+          git commit -m 'V36: validated expanded arsenal candidate'
+          git push origin HEAD:refs/heads/test/v36-arsenal-20261229
