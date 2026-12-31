@@ -1,0 +1,32 @@
+name: Validate V36 performance meter
+on:
+  push:
+    branches: ['test/v36-performance-overlay-20261231']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: unzip -o 'JAVALI_TECH_V35_PUBLICACAO_WEB (1).zip'
+      - run: node apply-v36-performance-meter.cjs
+      - working-directory: v35-online
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm run test:x1
+      - run: |
+          zip -q -r JAVALI_TECH_V36_PERFORMANCE.zip v35-online -x 'v35-online/node_modules/*' 'v35-online/.git/*' 'v35-online/*.log' 'v35-online/data/*' 'v35-online/.env*'
+          unzip -t JAVALI_TECH_V36_PERFORMANCE.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JAVALI-TECH-V36-PERFORMANCE
+          path: JAVALI_TECH_V36_PERFORMANCE.zip
+          if-no-files-found: error
