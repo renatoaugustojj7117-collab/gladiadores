@@ -43,7 +43,16 @@ function server(s){
  s=one(s,'if(k===1&&t>11)','if(g.short&&t>11)');
  return s;
 }
-const root='v35-online/',h=client(fs.readFileSync(root+'index.html','utf8')),o=online(fs.readFileSync(root+'online.js','utf8')),l=server(fs.readFileSync(root+'legacy-server.cjs','utf8'));
+const root='v35-online/',rawH=fs.readFileSync(root+'index.html','utf8'),rawO=fs.readFileSync(root+'online.js','utf8'),rawL=fs.readFileSync(root+'legacy-server.cjs','utf8');
+const expectedClient='const weapons='+JSON.stringify(catalog)+';let goal=5;';
+const expectedServer='const guns='+JSON.stringify(catalog.map(w=>({...w,rate:Math.round(w.rate*1000),reload:Math.round(w.reload*1000)})))+';';
+const expanded=[rawH.includes(expectedClient),rawO.includes('roundOwned=weapons.map(()=>true);'),rawL.includes(expectedServer)];
+assert(expanded.every(Boolean)||expanded.every(x=>!x),'Mixed arsenal state: refusing partial migration');
+const h=expanded[0]?rawH:client(rawH),o=expanded[0]?rawO:online(rawO),l=expanded[0]?rawL:server(rawL);
+assert(h.includes(expectedClient)&&l.includes(expectedServer));
+assert(o.includes('roundOwned=weapons.map(()=>true);')&&o.includes('reloadT=weapons[weapon].reload;'));
+assert(l.includes('ammo:guns.map(g=>g.mag),reserve:guns.map(g=>g.reserve)')&&l.includes('0,guns.length-1)'));
+assert(h.includes('function jtBuyWeapon(i)')&&h.includes('length=weapons[id].length'));
 for(const m of h.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi))if(m[1].trim())new vm.Script(m[1]);new vm.Script(o);new vm.Script(l);
 const serverGuns=JSON.parse(l.match(/const guns=(\[[^\n]*?\]);/)[1]);
 assert.equal(serverGuns.length,8);for(let i=0;i<8;i++){assert.equal(serverGuns[i].name,catalog[i].name);assert.equal(serverGuns[i].mag,catalog[i].mag);assert.equal(serverGuns[i].rate,Math.round(catalog[i].rate*1000));assert(h.includes('id="w'+i+'"'));}
