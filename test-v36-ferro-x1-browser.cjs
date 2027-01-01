@@ -17,10 +17,10 @@ const cdp=await B.newCDPSession(Q),joy=await Q.locator('#joy').boundingBox(),cx=
 const touchStart=async(dx,dz)=>cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:cx+dx*joy.width*.32,y:cy+dz*joy.height*.32}]});
 const touchEnd=async()=>cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
 await P.keyboard.down('a');await touchStart(1,0);
-await Promise.all([P.waitForFunction(()=>player.x>3.55,null,{timeout:25000}).then(()=>P.keyboard.up('a')),Q.waitForFunction(()=>player.x>3.55,null,{timeout:25000}).then(touchEnd)]);console.log('lateral',await Promise.all([P,Q].map(p=>p.evaluate(()=>({x:player.x,z:player.z,fps:jtPerfFps})))))
+await Promise.all([P.waitForFunction(()=>player.x>12.75,null,{timeout:25000}).then(()=>P.keyboard.up('a')),Q.waitForFunction(()=>player.x>12.75,null,{timeout:25000}).then(touchEnd)]);console.log('lateral',await Promise.all([P,Q].map(p=>p.evaluate(()=>({x:player.x,z:player.z,fps:jtPerfFps})))))
 await P.keyboard.down('w');await touchStart(0,-1);
 try{await Promise.all([P.waitForFunction(()=>player.z>-5.4,null,{timeout:30000}).then(()=>P.keyboard.up('w')),Q.waitForFunction(()=>player.z<5.4,null,{timeout:30000}).then(touchEnd)])}catch(e){console.log('forward positions',await Promise.all([P,Q].map(p=>p.evaluate(()=>({x:player.x,z:player.z,hp:player.hp,yaw,joy,keys:Object.keys(keys).filter(k=>keys[k]),fps:jtPerfFps,notice})))));throw e}
-await Promise.all([P.waitForFunction(()=>bot.z<7&&bot.x>3.3,{timeout:7000}),Q.waitForFunction(()=>bot.z>-7&&bot.x>3.3,{timeout:7000})]);
+await Promise.all([P.waitForFunction(()=>bot.z<7&&bot.x>12.5,{timeout:7000}),Q.waitForFunction(()=>bot.z>-7&&bot.x>12.5,{timeout:7000})]);
 const positions=await Promise.all([P,Q].map(p=>p.evaluate(()=>({me:[player.x,player.z],other:[bot.x,bot.z],hp:player.hp}))));
 console.log('Two players moved via keyboard and touchscreen:',positions);
 const aim=async p=>p.evaluate(()=>{weapon=2;aiming=true;player.angle=yaw=Math.atan2(bot.x-player.x,bot.z-player.z);pitch=0;for(let i=0;i<5;i++){camera();const dx=bot.x-cam[0],dz=bot.z-cam[2],dy=bot.y+1.25-cam[1];yaw=Math.atan2(dx,dz);pitch=Math.atan2(dy,Math.hypot(dx,dz));player.angle=yaw;}camera()});
