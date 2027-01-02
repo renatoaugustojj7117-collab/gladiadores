@@ -93,4 +93,10 @@ rep("bareHead=derived?jtBareHeadMeshes(skinId,high):[];","bareHead=derived?jtBar
 rep("const source=high&&derived&&jtTailoredSkin(skinId)&&sourceMesh[0]==='torso_anatomy'","const source=tailoredModel&&sourceMesh[0]==='torso_anatomy'")
 rep("tailored=high&&derived&&jtTailoredSkin(skinId)&&!anatomy","tailored=tailoredModel&&!anatomy")
 
+
+# Hoist pose and normal-cache decisions to mesh scope; avoid arrays and branch work per vertex.
+rep("const transform=q=>{const h=human(q);","const joint=tailored&&arm?[sg*.279,1.438,0]:p;const transform=q=>{const h=human(q);")
+rep("const joint=tailored&&arm?[sg*.279,1.438,0]:p;let v=add(rz(rotate(sub(jtFlex(h,motion),joint)","let v=add(rz(rotate(sub(jtFlex(h,motion),joint)")
+rep("const normal=(n,q)=>{const bare=bareHead.length>0&&key==='cabeca'&&!anatomy&&!name.endsWith('_detail'),normalCache=bare?jtBareNormalByVertex:tailored?jtTailoredNormalCache:jtNormByVertex;let base=normalCache.get(q);","const bare=bareHead.length>0&&key==='cabeca'&&!anatomy&&!name.endsWith('_detail'),normalCache=bare?jtBareNormalByVertex:tailored?jtTailoredNormalCache:jtNormByVertex;const normal=(n,q)=>{let base=normalCache.get(q);")
+
 p.write_text(s)
