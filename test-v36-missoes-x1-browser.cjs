@@ -4,7 +4,7 @@ async function api(path,body){const r=await fetch(ORIGIN+'/api/room/'+path,{meth
 (async()=>{const b=await chromium.launch({executablePath:await bin.executablePath(),headless:true,args:[...bin.args,'--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{const p=await b.newPage({viewport:{width:1100,height:660}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
 for(const route of ['**/api/accounts','**/.netlify/functions/accounts'])await p.route(route,r=>r.fulfill({json:{user:{id:'qa-mission-x1',name:'TesteOnline',owner:false}}}));
 await p.goto(ORIGIN,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden);
-await p.locator('#modeBtn').click();await p.locator('[data-act="rooms"]').first().click();await p.locator('#jtGoal').selectOption('1');await p.locator('#jtCreate').click();await p.locator('#jtCopy').waitFor();const code=(await p.locator('#panelBody strong').textContent()).trim();
+await p.locator('#modeBtn').click();await p.locator('[data-act="rooms"]').first().click();await p.locator('#jtGoal').selectOption('1');await p.locator('#jtCreate').click();await p.locator('#jtCopy').waitFor();const code=(await p.locator('#jtRoomCode').inputValue()).trim();
 const guest=await api('join',{code,name:'TesteRival'});assert.equal(guest.phase,'play');let poseSeq=0,actionSeq=0,s;
 const poll=(x,z,actions=[])=>api('poll',{code,token:guest.token,round:1,poseSeq:++poseSeq,pose:{x,y:0,z,angle:Math.PI,visualYaw:Math.PI,ground:0,crouch:false,pace:1,walk:poseSeq,run:true,skinId:'classic',arm:3},actions});
 await p.waitForFunction(()=>state==='play'&&hasGame);

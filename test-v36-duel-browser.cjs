@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core'),bin=require('@sparticuz/chromium').d
  await Promise.all(pages.map(p=>p.goto('http://127.0.0.1:18974/',{waitUntil:'domcontentloaded',timeout:45000})));
  await Promise.all(pages.map(p=>p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden,{timeout:45000})));
  for(const p of pages){await p.locator('#modeBtn').click();await p.locator('[data-act="duel"]').click();assert.equal(await p.locator('#jtMode').inputValue(),'duel');}
- const [A,B,C,D]=pages;await A.locator('#jtCreate').click();await A.locator('#jtCopy').waitFor();const code=(await A.locator('#panelBody strong').textContent()).trim();assert(/^[A-F0-9]{6}$/.test(code));
+ const [A,B,C,D]=pages;await A.locator('#jtCreate').click();await A.locator('#jtCopy').waitFor();const code=(await A.locator('#jtRoomCode').inputValue()).trim();assert(/^[A-F0-9]{6}$/.test(code));
  await A.waitForFunction(()=>document.getElementById('jtRoomStatus').textContent.includes('1/4'));
  for(let i=1;i<3;i++){const p=pages[i];await p.locator('#jtCode').fill(code);await p.locator('#jtJoin').click();await A.waitForFunction(n=>document.getElementById('jtRoomStatus').textContent.includes(n+'/4'),i+1,{timeout:12000});}
  assert((await A.locator('#jtDuelRoster').textContent()).includes('DuplaB'));assert((await A.locator('#jtDuelRoster').textContent()).includes('RivalA'));await A.screenshot({path:'/tmp/duel-sala.png'});

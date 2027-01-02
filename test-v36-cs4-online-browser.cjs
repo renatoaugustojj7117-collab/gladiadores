@@ -7,7 +7,7 @@ async function join(code,name){const m=await post('join',{code,name,mapVersion:'
  for(const [p,name] of [[P,'PC-Azul'],[Q,'Touch-Rival']]){p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error'&&m.text().includes('JAVALI X1'))errs.push(m.text())});for(const r of ['**/api/accounts','**/.netlify/functions/accounts'])await p.route(r,route=>route.fulfill({json:{user:{id:name,name,owner:false}}}));}
  await Promise.all([P,Q].map(p=>p.goto(origin+'/',{waitUntil:'domcontentloaded'})));await Promise.all([P,Q].map(p=>p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden,{timeout:30000})));
  await P.locator('#modeBtn').click();await P.locator('[data-act="cs4"]').click();assert.equal(await P.locator('#jtMode').inputValue(),'cs4');
- await P.screenshot({path:'/tmp/contra-squad-modo-pc.png'});await P.locator('#jtCreate').click();await P.locator('#jtCopy').waitFor();let code=(await P.locator('#panelBody strong').textContent()).trim();assert(/^[0-9A-F]{6}$/.test(code));assert.equal(await P.locator('#jtDuelRoster p').count(),8);
+ await P.screenshot({path:'/tmp/contra-squad-modo-pc.png'});await P.locator('#jtCreate').click();await P.locator('#jtCopy').waitFor();let code=(await P.locator('#jtRoomCode').inputValue()).trim();assert(/^[0-9A-F]{6}$/.test(code));assert.equal(await P.locator('#jtDuelRoster p').count(),8);
  // Fill three remaining members of blue team; touch client joins first in red team.
  for(let n=1;n<4;n++)await join(code,'AZUL-'+n);
  await P.waitForFunction(()=>document.getElementById('jtRoomStatus').textContent.includes('4/8'));await P.screenshot({path:'/tmp/contra-squad-sala-pc.png'});

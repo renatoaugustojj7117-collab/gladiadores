@@ -7,7 +7,7 @@ try{
  await Promise.all([P,Q].map(p=>p.goto('http://127.0.0.1:18974/',{waitUntil:'domcontentloaded'})));
  await Promise.all([P,Q].map(p=>p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden,{timeout:30000})));
  await P.locator('#lobbyNav button[data-page="rooms"]').click();await P.locator('#jtCreate').click();
- await P.locator('#jtCopy').waitFor();const code=(await P.locator('#panelBody strong').textContent()).trim();assert(/^[A-F0-9]{6}$/.test(code));
+ await P.locator('#jtCopy').waitFor();const code=(await P.locator('#jtRoomCode').inputValue()).trim();assert(/^[A-F0-9]{6}$/.test(code));
  await Q.locator('#lobbyNav button[data-page="rooms"]').click();await Q.locator('#jtCode').fill(code);await Q.locator('#jtJoin').click();
  await Promise.all([P,Q].map(p=>p.waitForFunction(()=>state==='play'&&hasGame&&document.getElementById('gameModeTag').textContent.includes('X1'),{timeout:30000})));
  await Promise.all([P,Q].map(p=>p.waitForFunction(()=>!prepActive(),{timeout:25000})));
