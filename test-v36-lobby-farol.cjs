@@ -1,0 +1,24 @@
+const assert=require('node:assert/strict'),{chromium}=require('playwright-core'),bin=require('@sparticuz/chromium').default;
+const origin=process.env.JT_TEST_ORIGIN||'http://127.0.0.1:18974';
+(async()=>{const b=await chromium.launch({executablePath:await bin.executablePath(),headless:true,args:[...bin.args,'--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(process.env.JT_TEST_ORIGIN&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{})});
+try{for(const touch of [false,true]){const k=touch?'touch':'pc',c=await b.newContext({viewport:touch?{width:844,height:390}:{width:1280,height:720},hasTouch:touch,isMobile:touch,ignoreHTTPSErrors:!!process.env.JT_TEST_ORIGIN}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+for(const u of ['**/api/accounts','**/.netlify/functions/accounts'])await p.route(u,r=>r.fulfill({json:{user:{id:'qa-lobby-'+k,name:'TesteFarol',owner:false}}}));
+await p.goto(origin+'/?v=farol-test',{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden);await p.waitForFunction(()=>characterTexture('classic')!==modelImage);
+const click=async s=>touch?p.locator(s).first().tap():p.locator(s).first().click();
+const initial=await p.evaluate(()=>JSON.stringify(profile));
+assert.equal(await p.evaluate(()=>jtLobbyTheme),'farol');
+await p.screenshot({path:'/tmp/farol-'+k+'.png'});
+await click('#lobbyTop [data-page=settings]');await p.locator('#jtLobbyThemeUi').selectOption('pier');assert.equal(await p.evaluate(()=>jtLobbyTheme),'pier');await click('#closePanel');await p.waitForTimeout(300);
+await p.screenshot({path:'/tmp/pier-'+k+'.png'});
+await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden);assert.equal(await p.evaluate(()=>jtLobbyTheme),'pier');
+await click('#lobbyTop [data-page=settings]');await p.locator('#jtLobbyThemeUi').selectOption('farol');await click('#closePanel');await p.waitForTimeout(300);
+assert.equal(await p.locator('#jtLobbyThemeName').textContent(),'MIRANTE DO FAROL');
+await click('#jtLobbyEmote');await click('[data-emote="5"]');await p.waitForFunction(()=>hero.emoteId===5&&hero.emoteT>0);await p.waitForTimeout(500);await p.screenshot({path:'/tmp/farol-emote-'+k+'.png'});
+await p.waitForFunction(()=>hero.emoteT<=0);
+await click('#lobbyNav [data-page=shop]');await click('[data-act="shopGroup:expedicao"]');await click('[data-act="previewSkin:jt_mare_de_aco"]');await p.waitForFunction(()=>jtPreviewId==='jt_mare_de_aco'&&characterTexture(jtPreviewId)!==modelImage);
+await click('[data-act="previewTurn:90"]');await p.waitForFunction(()=>Math.abs(hero.angle-Math.PI/2)<.02);await p.screenshot({path:'/tmp/farol-preview-'+k+'.png'});
+await click('[data-act="previewBack"]');await click('#closePanel');assert.equal(await p.evaluate(()=>jtPreviewId),null);
+assert.equal(await p.evaluate(()=>JSON.stringify(profile)),initial);
+if(!process.env.JT_TEST_ORIGIN){const bench=await p.evaluate(async()=>{jtPerfSet(false);heroAngle=0;const original=render,results=[];for(const quality of ['detail','light']){jtMaterialQuality=quality;for(const theme of ['pier','farol','farol','pier']){jtLobbyTheme=theme;let samples=[],count=0,draws=0;const originalStatic=jtDrawStatic;jtDrawStatic=(...args)=>{draws++;originalStatic(...args)};await new Promise(resolve=>{let n=0;render=function(){draws=0;const t=performance.now();original();if(n++>=8){samples.push(performance.now()-t);count+=draws}if(samples.length===30){render=original;resolve()}}});jtDrawStatic=originalStatic;results.push({quality,theme,cpu:+samples.sort((a,b)=>a-b)[15].toFixed(2),drawn:count/30,total:theme==='farol'?jtFarolStage.length:lobbyStage.length})}}jtLobbyTheme='farol';return results});console.log(k,JSON.stringify(bench));assert(bench.every(v=>v.theme!=='farol'||v.total<bench[0].total));}
+await click('#modeBtn');await click('[data-act="mode:cs"]');await click('#start');await p.waitForFunction(()=>state==='play'&&jtSquadActive);await click('#shopClose');await p.waitForTimeout(300);await p.screenshot({path:'/tmp/farol-match-'+k+'.png'});assert.equal(await p.evaluate(()=>jtLobbyTheme),'farol');assert(!await p.evaluate(()=>cv.style.background.includes('data:image/svg+xml')));assert.deepEqual(errors,[]);console.log('PASS',k,'lobby, theme persistence, emote, preview, profile unchanged, match');await c.close();
+}}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});
