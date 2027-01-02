@@ -1,0 +1,25 @@
+from pathlib import Path
+import sys
+root=Path(sys.argv[1]); client=root/'online.js'; server=root/'legacy-server.cjs'
+def update(s,a,b):
+ assert s.count(a)==1,(s.count(a),a[:100])
+ return s.replace(a,b,1)
+s=server.read_text()
+s=update(s,"const cs4Maps=['ferro_v1','terminal_v1'];\nconst roomMapId=r=>r.mode==='cs4'&&r.mapId==='terminal_v1'?'terminal_v1':r.mapId==='ferro_v1'&&r.mode!=='duel'?'ferro_v1':'coliseu';","""const cs4Maps=['ferro_v1','terminal_v1'],duelMaps=['coliseu','ferro_v1'];
+const supportsDuelMaps=b=>b.duelMapVersion==='duel_maps_v1';
+const roomMapId=r=>r.mode==='cs4'&&r.mapId==='terminal_v1'?'terminal_v1':r.mapId==='ferro_v1'?'ferro_v1':'coliseu';""")
+s=update(s,"if(b.mode!=='cs4'&&b.mapVersion==='terminal_v1')throw fail('Terminal Marítimo é exclusivo do Contra Squad 4v4 online.',409);let code;","""if(b.mode!=='cs4'&&b.mapVersion==='terminal_v1')throw fail('Terminal Marítimo é exclusivo do Contra Squad 4v4 online.',409);if(b.mode==='duel'&&supportsDuelMaps(b)&&!duelMaps.includes(b.mapVersion))throw fail('Arena do Duelo 2v2 inválida.',409);let code;""")
+# Legacy and old frontend send ferro_v1 by default on 2v2: continue to assign Coliseu unless explicit new capability.
+s=update(s,"mapId:b.mode==='cs4'?b.mapVersion:b.mode!=='duel'&&b.mapVersion==='ferro_v1'?'ferro_v1':'coliseu',","mapId:b.mode==='cs4'?b.mapVersion:b.mode==='duel'?(supportsDuelMaps(b)?b.mapVersion:'coliseu'):b.mapVersion==='ferro_v1'?'ferro_v1':'coliseu',")
+s=update(s,"if(roomMapId(r)!=='coliseu'&&!supportsMap(b,roomMapId(r)))throw fail('Atualize o jogo antes de entrar nesta arena.',409);let p=newPlayer(b.name);","""if(r.mode==='duel'&&roomMapId(r)==='ferro_v1'&&!supportsDuelMaps(b))throw fail('Atualize o jogo antes de entrar no Duelo nesta arena.',409);if(roomMapId(r)!=='coliseu'&&!supportsMap(b,roomMapId(r)))throw fail('Atualize o jogo antes de entrar nesta arena.',409);let p=newPlayer(b.name);""")
+server.write_text(s)
+s=client.read_text()
+s=update(s,"const jtRoomMaps=['ferro_v1','terminal_v1'];","const jtRoomMaps=['ferro_v1','terminal_v1'],jtDuelMaps=['coliseu','ferro_v1'];\nconst jtRoomMapOptions={duel:jtDuelMaps,cs4:jtRoomMaps};")
+s=update(s,"function jtRoomMapChoice(){const e=$('jtRoomArenaChoice');if(e)e.hidden=$('jtMode')?.value!=='cs4'}","""function jtRoomMapChoice(){const e=$('jtRoomArenaChoice'),select=$('jtRoomArena'),mode=$('jtMode')?.value,options=jtRoomMapOptions[mode];if(!e||!select)return;e.hidden=!options;if(!options)return;const label=mode==='duel'?'Arena do Duelo 2v2':'Arena de Contra Squad online';select.setAttribute('aria-label',label);$('jtRoomArenaLabel').textContent=mode==='duel'?'ARENA 2V2':'ARENA 4V4';if(select.dataset.mode===mode)return;select.replaceChildren(...options.map(id=>{const el=document.createElement('option');el.value=id;el.textContent=jtRoomMapName(id)+(mode==='duel'&&id==='ferro_v1'?' · NOVO':'');return el;}));select.dataset.mode=mode;}""")
+s=update(s,"X1 · Arena de Ferro | 2v2 · Coliseu de Aço | 4v4 · 2 arenas","X1 · Arena de Ferro | 2v2 · 2 arenas | 4v4 · 2 arenas")
+s=update(s,'<label id="jtRoomArenaChoice" hidden>ARENA 4V4<select id="jtRoomArena" aria-label="Arena de Contra Squad online"><option value="ferro_v1">Arena de Ferro</option><option value="terminal_v1">Terminal Marítimo · NOVO</option></select></label>','<label id="jtRoomArenaChoice" hidden><span id="jtRoomArenaLabel">ARENA</span><select id="jtRoomArena" aria-label="Arena online"></select></label>')
+s=update(s,"requestedMap=kind==='create'&&requestedMode==='cs4'&&jtRoomMaps.includes($('jtRoomArena')?.value)?$('jtRoomArena').value:'ferro_v1';let s=await api('room/'+kind,{name:nick,code,goal:g,mode:requestedMode,mapVersion:requestedMap,mapVersions:jtRoomMaps,teamVersion:'cs4_v1'});","""mapOptions=jtRoomMapOptions[requestedMode],requestedMap=kind==='create'&&mapOptions?(mapOptions.includes($('jtRoomArena')?.value)?$('jtRoomArena').value:mapOptions[0]):'ferro_v1';let s=await api('room/'+kind,{name:nick,code,goal:g,mode:requestedMode,mapVersion:requestedMap,mapVersions:jtRoomMaps,teamVersion:'cs4_v1',duelMapVersion:'duel_maps_v1'});if(kind==='create'&&requestedMode==='duel'&&(s.mode!=='duel'||(s.mapId||'coliseu')!==requestedMap)){await api('room/leave',{code:s.code,token:s.token}).catch(()=>{});throw Error('Atualize o jogo para criar o Duelo nesta arena.')}if(s.mode==='duel'&&(s.capacity!==4||!jtDuelMaps.includes(s.mapId||'coliseu'))){await api('room/leave',{code:s.code,token:s.token}).catch(()=>{});throw Error('Versão da sala 2v2 incompatível.')}""")
+s=update(s,"jtSquadMapActive=s.mapId==='terminal_v1'?'terminal':'station';$('jtSquadMapHud').textContent=cs4()?jtRoomMapName(s.mapId).toUpperCase():'DUELO 2V2';","jtSquadMapActive=s.mapId==='terminal_v1'?'terminal':s.mapId==='ferro_v1'?'ferro':'station';$('jtSquadMapHud').textContent=jtRoomMapName(s.mapId).toUpperCase();")
+# Match client indicator to the existing authoritative server clock in duel. No rule change.
+s=update(s,"safeElapsed=duel()?Math.max(0,s.age-15):s.age;","safeElapsed=cs4()?Math.max(0,s.age-15):s.age;")
+client.write_text(s)
