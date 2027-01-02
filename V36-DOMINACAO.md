@@ -1,0 +1,5 @@
+# V36 — Dominação 4v4 contra bots
+
+Base: 93442c0 (V36 validada). Modo local separado, 1 pessoa + 7 bots, na Estação Javali. A, B, C: permaneça sem rival por 2s para capturar; disputa impede captura e pontuação; presença exclusiva adversária pausa a pontuação e permite mudar o controle. Cada zona controlada rende 1 ponto/s, inclusive quando vazia. Primeiro a 100 pontos ou maior placar após 2min30s; empate informado. Retorno após 4s, com equipamento comprado para a partida; bot e jogador reaparecem em posições livres. Preparação e loja de créditos temporários existentes. Sem fechamento da safe, sem XP, Dimas, missão ou histórico de ranque; não é modo online. Mantém os outros modos e a geometria indexada.
+
+Teste: `test-v36-dominacao-browser.cjs` com Chromium PC/toque, conta sintética e servidor local; regras/captura/disputa/troca/respawn/empate/vitória, progressão intacta, pausa, seleção, compras, deslocamento e IA real nos três objetivos. `test-v36-dominacao-benchmark.cjs`: comparação de CPU de renderização mesma cena CS vs dominação, quatro lotes por dispositivo; não representa FPS de iPhone físico. ZIP canônico altera apenas index.html.
