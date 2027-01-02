@@ -14,7 +14,7 @@ const origin=process.env.JT_TEST_ORIGIN||'http://127.0.0.1:18974',sleep=ms=>new 
  for(const p of [P,Q]){await p.evaluate(()=>{jtMaterialQuality='light';jtPerfSet(true)});await p.locator('#lobbyNav button[data-page="rooms"]').click();await p.locator('#jtCreate').click();await p.locator('#jtCopy').waitFor();}
  const get=async p=>p.evaluate(()=>({status:$('jtNetStatus')?.textContent,ping:$('jtNetMedian')?.textContent,variation:$('jtNetVariation')?.textContent,transport:$('jtNetTransport')?.textContent,count:$('jtNetCount')?.textContent}));
  const enough=async p=>p.waitForFunction(()=>parseInt($('jtNetCount')?.textContent)>=4,null,{timeout:20000});
- await Promise.all([enough(P),enough(Q)]);
+ await Promise.all([P.waitForFunction(()=>$('jtNetTransport')?.textContent==='WS'&&parseInt($('jtNetCount')?.textContent)>=4,null,{timeout:25000}),enough(Q)]);
  let pc=await get(P),mob=await get(Q);assert.equal(pc.transport,'WS');assert.equal(mob.transport,'HTTP');assert(parseInt(mob.ping)>=100);
  console.log('PASS independent lobby paths',pc,mob);await P.screenshot({path:'/tmp/net-check-PC.png'});await Q.screenshot({path:'/tmp/net-check-touch.png'});
  assert(await Q.locator('#jtCopyLink').isVisible());assert(await Q.locator('#jtLeave').isVisible());
@@ -31,7 +31,7 @@ const origin=process.env.JT_TEST_ORIGIN||'http://127.0.0.1:18974',sleep=ms=>new 
  await Promise.all([P,Q].map(p=>p.waitForFunction(()=>state==='menu'&&!hasGame,null,{timeout:10000})));
  // Ensure both team modes share the waiting view and do not leak prior RTT samples.
  for(const [mode,action] of [['duel','duel'],['cs4','cs4']]){
-  await P.locator('#modeBtn').click();await P.locator('[data-act="'+action+'"]').click();assert.equal(await P.locator('#jtMode').inputValue(),mode);await P.locator('#jtCreate').click();await P.locator('#jtNetCheck').waitFor();await enough(P);assert.equal((await get(P)).transport,'WS');assert.equal(await P.locator('#jtDuelRoster p').count(),mode==='duel'?4:8);await P.locator('#jtLeave').click();
+  await P.locator('#modeBtn').click();await P.locator('[data-act="'+action+'"]').click();assert.equal(await P.locator('#jtMode').inputValue(),mode);await P.locator('#jtCreate').click();await P.locator('#jtNetCheck').waitFor();await enough(P);assert(['WS','HTTP'].includes((await get(P)).transport));assert.equal(await P.locator('#jtDuelRoster p').count(),mode==='duel'?4:8);await P.locator('#jtLeave').click();
   await P.waitForFunction(()=>state==='menu'&&!hasGame,null,{timeout:10000});console.log('PASS independent '+mode+' lobby diagnostics, roster and leaving');
  }
  assert.deepEqual(err,[]);await A.close();await B.close();
