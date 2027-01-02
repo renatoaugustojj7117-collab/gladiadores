@@ -1,0 +1,12 @@
+const {chromium}=require('playwright-core'),bin=require('@sparticuz/chromium').default,assert=require('node:assert/strict');
+(async()=>{const b=await chromium.launch({executablePath:await bin.executablePath(),headless:true,args:[...bin.args,'--use-angle=swiftshader','--enable-unsafe-swiftshader']});try{
+ for(const touch of [false,true]){const c=await b.newContext({viewport:touch?{width:844,height:390}:{width:1100,height:660},hasTouch:touch,isMobile:touch}),p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));for(const u of ['**/api/accounts','**/.netlify/functions/accounts'])await p.route(u,r=>r.fulfill({json:{user:{id:'qa-vila-bench',name:'Teste',owner:false}}}));await p.goto('http://127.0.0.1:18974/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden);
+ const results=await p.evaluate(async()=>{jtPerfSet(false);jtSquadMapChoice='terminal';mode={type:'cs',rounds:4};beginMatch();shieldLeft=0;shopClosed=true;const actors=[...jtSquadBlue,...jtSquadRed];for(let i=0;i<actors.length;i++){const a=actors[i];a.walk=i*.63;a.pace=.86;a.run=i%2===0;a.angle=i<4?0:Math.PI;a.x=(i%4-1.5)*1.3;a.z=i<4?-14:-4;}
+ update=dt=>{elapsed+=dt;for(const a of actors)a.walk+=dt*(a.run?14:9);};const original=render,results=[];
+ for(const id of ['terminal','vila','vila','terminal']){jtSquadMapActive=id;if(id==='vila')jtVilaArena();else jtTerminalArena();updateHUD();let costs=[],num=0;await new Promise(resolve=>{render=function(){const t=performance.now();original();if(num++>=12)costs.push(performance.now()-t);if(costs.length>=35){render=original;resolve()}}});const p50=a=>+a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)].toFixed(2);
+  let pathCosts=[];for(let i=0;i<4;i++){const t=performance.now();for(let j=0;j<16;j++)jtSquadPath({x:-9+(j%4)*6,z:-18},{x:9-(j%4)*6,z:18});pathCosts.push((performance.now()-t)/16)}
+  results.push({map:id,renderCpu:p50(costs),pathCpu:p50(pathCosts),samples:costs.length,index:jtIndexedLast.indices,verts:jtIndexedLast.vertices,boxes:staticBoxes.length,solids:solid.length})}
+ return results});
+ assert.deepEqual(errors,[]);assert(results.every(r=>r.index===results[0].index&&r.verts===results[0].verts));console.log(touch?'touch':'pc',JSON.stringify(results));await c.close();
+ }
+}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1});

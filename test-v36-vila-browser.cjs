@@ -1,0 +1,40 @@
+'use strict';
+const {chromium}=require('playwright-core'),bin=require('@sparticuz/chromium').default,assert=require('node:assert/strict');
+const origin=process.env.JT_TEST_ORIGIN||'http://127.0.0.1:18974';
+(async()=>{const browser=await chromium.launch({executablePath:await bin.executablePath(),headless:true,args:[...bin.args,'--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(process.env.JT_TEST_ORIGIN?{proxy:{server:process.env.HTTPS_PROXY}}:{})});
+try{for(const [label,opt] of [['PC',{viewport:{width:1280,height:720}}],['Touch',{viewport:{width:844,height:390},hasTouch:true,isMobile:true,deviceScaleFactor:1}]]){
+ const ctx=await browser.newContext({...opt,ignoreHTTPSErrors:!!process.env.JT_TEST_ORIGIN}),p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ for(const url of ['**/api/accounts','**/.netlify/functions/accounts'])await p.route(url,r=>r.fulfill({json:{user:{id:'qa-vila-'+label,name:'TesteVila',owner:false}}}));
+ await p.goto(origin+'/',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden,null,{timeout:45000});const click=s=>label==='Touch'?p.locator(s).tap():p.locator(s).click();
+ await click('#modeBtn');assert.deepEqual(await p.locator('#jtSquadMapSelect option').evaluateAll(a=>a.map(x=>x.value)),['station','terminal','neon','vila','rotate']);await p.locator('#jtSquadMapSelect').selectOption('vila');await p.screenshot({path:'/tmp/vila-selector-'+label+'.png'});
+ await click('[data-act="mode:cs"]');assert.match(await p.locator('#modeDesc').textContent(),/VILA DO FAROL/);await click('#start');await p.waitForFunction(()=>state==='play'&&jtSquadActive&&jtSquadMapActive==='vila');
+ assert(await p.evaluate(()=>!jtNeonScene()&&!jtDomActive&&jtStatsRun.map==='Vila do Farol'));
+ const geo=await p.evaluate(()=>{const actors=jtSquadBlue.concat(jtSquadRed),eps=.00001,eq=(a,b)=>Math.abs(a-b)<eps,free=(x,z)=>!solid.some(b=>b.y<1.65&&overlap(x,z,b,.45)),open=actors.every(a=>free(a.x,a.z)),symmetric=solid.every(b=>solid.some(q=>eq(b.x,-q.x)&&eq(b.z,-q.z)&&eq(b.w,q.w)&&eq(b.d,q.d)&&eq(b.h,q.h)&&eq(b.y,q.y))),paths=jtSquadBlue.flatMap(a=>jtSquadRed.map(to=>{const path=jtSquadPath(a,to);return {n:path.length,reached:path.length&&Math.hypot(path.at(-1)[0]-to.x,path.at(-1)[1]-to.z)<1.6}})),flanks=[-15.4,15.4].map(x=>Array.from({length:37},(_,k)=>k-18).every(z=>free(x,z))),doorways=[-1,1].map(s=>Array.from({length:21},(_,i)=>s*6-5+i*.5).every(z=>free(s*8,z))),windows=[-1,1].map(s=>obstacleRay([s*8,1.4,s*6],[s,0,0])>3.2),roof=solid.filter(b=>b.y>=3.15&&b.w>6&&b.d>8).length;return {actors:actors.length,open,symmetric,paths,flanks,doorways,windows,roof,boxes:staticBoxes.length,solids:solid.length}});
+ console.log(label,'geometry',JSON.stringify(geo));assert(geo.open&&geo.symmetric&&geo.paths.every(v=>v.n>0&&v.reached)&&geo.flanks.every(Boolean)&&geo.doorways.every(Boolean)&&geo.windows.every(Boolean)&&geo.roof===2&&geo.actors===8);assert(geo.boxes<450);
+ await click('#jtBuy4');assert(await p.evaluate(()=>weapon===4&&roundOwned[4]));await click('#shopClose');await p.waitForTimeout(400);await p.screenshot({path:'/tmp/vila-spawn-'+label+'.png'});
+ await p.evaluate(()=>{shieldLeft=.12;safeElapsed=0;});await p.waitForFunction(()=>!prepActive());await p.waitForFunction(()=>jtSquadBlue.slice(1).some(a=>Math.abs(a.z+18)>1)&&jtSquadRed.some(a=>Math.abs(a.z-18)>1),null,{timeout:30000});
+ const sim=await p.evaluate(()=>{let moved=false,damage=false,interior=false;for(let i=0;i<1800&&state==='play';i++){update(.05);const all=[...jtSquadBlue.slice(1),...jtSquadRed];moved||=all.some(a=>Math.abs(a.z)<12);damage||=all.some(a=>a.hp<200);interior||=all.some(a=>Math.abs(a.x-8)<2.6&&Math.abs(a.z-6)<3.6||Math.abs(a.x+8)<2.6&&Math.abs(a.z+6)<3.6)}return {moved,damage,interior,state,score:[...score],time,finite:[...jtSquadBlue,...jtSquadRed].every(a=>Number.isFinite(a.x)&&Number.isFinite(a.z)&&Number.isFinite(a.hp))}});
+ console.log(label,'full simulation',sim);assert(sim.moved&&sim.damage&&sim.finite&&sim.state==='round');
+ // In-game movement through the physical house doorway, using the real player controller and camera.
+ await p.evaluate(()=>{if(state==='round')update(3.2);shieldLeft=0;state='play';time=90;safeElapsed=0;for(const a of [...jtSquadBlue.slice(1),...jtSquadRed])a.shotCD=999;Object.assign(player,{x:-8,z:-11.2,y:0,hp:200,angle:0,motionV:[0,0]});yaw=0;pitch=-.04;notice='';});
+ await p.screenshot({path:'/tmp/vila-casa-'+label+'.png'});
+ const start=await p.evaluate(()=>player.z);
+ if(label==='PC'){await p.keyboard.down('KeyW');await p.waitForFunction(z=>player.z>z+2.5,start,{timeout:30000});await p.keyboard.up('KeyW');}
+ else{const b=await p.locator('#joy').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,cdp=await ctx.newCDPSession(p);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-b.height*.43}]});await p.waitForFunction(z=>player.z>z+2.5,start,{timeout:30000});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+ assert(await p.evaluate(()=>player.z>-9.1&&Math.abs(player.x+8)<.4));
+ await p.screenshot({path:'/tmp/vila-interior-'+label+'.png'});
+ if(label==='PC'){await p.keyboard.down('KeyW');await p.waitForFunction(()=>player.z>-1.65,null,{timeout:30000});await p.keyboard.up('KeyW');}
+ else{const b=await p.locator('#joy').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2,cdp=await ctx.newCDPSession(p);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-b.height*.43}]});await p.waitForFunction(()=>player.z>-1.65,null,{timeout:30000});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();}
+ assert(await p.evaluate(()=>player.z>-1.65&&Math.abs(player.x+8)<.4));
+ // View plaza and lighthouse from a safe open location, capture actual in-engine render.
+ await p.evaluate(()=>{Object.assign(player,{x:0,z:-11,y:0,hp:200,angle:0,motionV:[0,0]});yaw=0;pitch=-.20;notice='';render();updateHUD();});
+ await p.screenshot({path:'/tmp/vila-centro-'+label+'.png'});
+ await p.evaluate(()=>{jtMaterialQuality='light'});await p.waitForTimeout(180);await p.screenshot({path:'/tmp/vila-leve-'+label+'.png'});await p.evaluate(()=>{jtMaterialQuality='detail'});
+ async function leave(){await p.evaluate(()=>{hasGame=false;matchEnded=false;showMenu()});assert(await p.evaluate(()=>!jtSquadActive&&!jtDomActive))}
+ await leave();await click('#modeBtn');await p.locator('#jtSquadMapSelect').selectOption('rotate');await click('[data-act="mode:cs"]');
+ for(const id of ['station','terminal','neon','vila']){await click('#start');await p.waitForFunction(id=>state==='play'&&jtSquadActive&&jtSquadMapActive===id,id);assert.equal(await p.evaluate(()=>jtNeonScene()),id==='neon');assert(await p.evaluate(()=>jtSquadBlue.length===4&&jtSquadRed.length===4));await leave();}
+ // Stats retain the newly selected map label, without changing existing records.
+ assert(await p.evaluate(()=>jtStatsNormalizeHistory([{id:'qa-new-map',at:Date.now(),type:'cs',map:'Vila do Farol',won:true,score:[4,2],metrics:{shots:1,hits:1,headshots:0,damage:50,kills:0,rejected:0}}])[0].map==='Vila do Farol'));
+ await click('#modeBtn');await click('[data-act="mode:dom"]');await click('#start');assert(await p.evaluate(()=>jtDomActive&&jtSquadMapActive==='station'));await leave();await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>document.getElementById('loadingScreen').hidden&&document.getElementById('accountGate').hidden);await click('#modeBtn');assert.equal(await p.locator('#jtSquadMapSelect').inputValue(),'rotate');
+ assert.deepEqual(errors,[]);console.log('PASS',label,'four maps, door-to-door crossing, full round, purchase, stats, rotation, cleanup, Dominação isolation, reload, light');await ctx.close();
+}}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
