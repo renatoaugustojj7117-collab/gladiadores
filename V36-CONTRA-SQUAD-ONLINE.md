@@ -1,0 +1,10 @@
+# Contra Squad 4v4 Online — V36
+Base 2e882e9. Novo modo independente do Contra Squad contra bots e do Duelo 2v2.
+- No lobby, selecione Contra Squad 4v4 Online ou abra Personalizada. Crie sala de 1/3/5/7 vitórias (3 padrão). Compartilhe o código; todos atualizam o navegador e entram pelo código. Os primeiros 4 formam a equipe azul; os 4 seguintes a rival. A partida inicia com 8 jogadores reais; sem preencher vagas com bots.
+- Arena de Ferro já validada, 13 colisores idênticos ao mapa X1, quatro spawns distintos por equipe em zona protegida de 15 segundos. Oito armas gratuitas para equipar, três gelos, dois kits. Sem gastar Dimas.
+- Regras do Duelo ampliadas: servidor valida movimento, estado, ações, cadência, dano e recibos; aliado bloqueia sem sofrer dano, eliminado espera o round acompanhando a equipe, só a eliminação da equipe inteira ou limite de tempo decide o round. Empate recomeça. Novo round restaura equipamentos/HP e placar; resultados cumulativos e missões de equipe na conclusão, sem duplicar.
+- WebSocket existente com fallback HTTP e reconexão à mesma sala; intervalo normal 100 ms no 4v4 (X1/2v2 mantêm 50ms), ações urgentes conservadas. Sala privada temporária; saída explícita encerra a sala; reconexão breve ocorre pelo cliente existente, não se garante retorno depois de fechar a página.
+- cs4_v1 e ferro_v1 negociados; clientes antigos não podem criar/entrar em 4v4 e recebem aviso de atualização; X1 e 2v2 preservados.
+- HUD exibe vivos dos dois times, pontos, minimapa, ping e confirmação. Emotes existentes nos demais atores, culling conservador de modelos totalmente fora do campo de visão, textos de equipe idempotentes. O 4v4 Online é registrado separadamente no histórico local.
+- Nenhum novo recurso pago, banco, credencial, autenticação, catálogo, correio ou progresso existente alterado.
+- Reproduzir: aplicar apply-v36-cs4-online.py ao ZIP base extraído. Testar em cópia isolada do servidor com banco e pagamentos desligados: test-v36-cs4-online-server.cjs (8 sockets, 2 partidas/rounds), test-v36-cs4-online-browser.cjs (2 Chromium desktop/touch + 6 sockets), protocolos X1/2v2 e regressões de navegador.
