@@ -1,0 +1,9 @@
+# Postura e contato do personagem
+- Pernas em dois segmentos (coxa/canela) com cinemática inversa no chão. Fase de apoio alternada por distância já percorrida; planta do sapato no plano do chão, pé oposto em balanço; pelve sobe no meio do apoio e baixa nas passadas longas. Ankle/joelho interpolados. Não é física ragdoll nem IK de contato horizontal com chão irregular; deslizamento pode ocorrer em strafing. Pulo/agachamento/emotes mantêm animações anteriores e blend.
+- Ombros arredondados: capinha da manga e topo do torso curvos, âncora progressiva de vértices junto ao tronco mesmo quando braço está segurando objeto; punho não recebe âncora (mesmo encaixe do modelo virtual). Pescoço ligeiramente mais curto, manga clássica coberta no topo, preview e lobby com apoio assimétrico e pose mais relaxada.
+- Sem alteração de hitbox, mira, origem de tiro, física/posição de jogo, servidor, mapas, dados ou outras skins. UVs e capacidade indexada da versão anterior mantidas. Fallback 2D preservado.
+
+## Testes
+- Amostragem PC/touch: 1.440 poses de perna (120 fases × três ritmos × duas velocidades × duas pernas), 840 fases de apoio; sola a 0,006m da referência local (mesma espessura do sapato), ao menos um apoio em cada fase, sem penetração da sola e sem NaN. Posição do quadril contínua por seção. 
+- Benchmark A-B-B-A em Chromium software, resolução fixa, 4v4 Neon oito atores animados em posições de teste, 40 quadros por lote. Média das medianas CPU antes→depois: PC 16,05→12,8ms, touch 10,85→9,25ms. Mesma contagem de vértices/índices observada; sem garantia de FPS/aparelho físico. Verificação visual antes/depois de frente/lateral/costas, corrida no plano e loja. 
+- Geometria indexada comparada ao caminho antigo no novo modelo: seis skins, oito armas virtuais, três movimentos, seis emotes. Testar também sprint, pulo, agachar, preview 360 e multiplayer X1/2v2/4v4 com contas sintéticas. 
